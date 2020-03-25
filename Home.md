@@ -16,7 +16,7 @@ Welcome to the KtArmor-MVVM wiki!
   - 常用扩展封装 `KtWing` 框架(`SharedPreferences`、`StartActivity`、`Log`、`Toast`(不重复显示))等  
   - ....
 
-# 亮点1——无需初始化
+# <a id="亮点">亮点1——无需初始化</a>
 
 一般而言，使用第三方框架都需要进行相关初始化操作。如下: 
 

@@ -1,2 +1,3 @@
 - 什么是KtArmor?
-- [亮点](https://github.com/hyzhan43/KtArmor-MVVM/wiki/#_2)
+- [亮点](#亮点)
+

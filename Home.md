@@ -1,6 +1,6 @@
 Welcome to the KtArmor-MVVM wiki!
 
-# 什么是KtArmor ?
+# <a id="什么是KtArmor">什么是KtArmor ?</a>
 
 `KtArmor` 寓意着 为Android 赋予`战斗装甲`, 方便开发者快速进行Android 开发。节约开发者开发时间。
 
@@ -16,7 +16,7 @@ Welcome to the KtArmor-MVVM wiki!
   - 常用扩展封装 `KtWing` 框架(`SharedPreferences`、`StartActivity`、`Log`、`Toast`(不重复显示))等  
   - ....
 
-# <a id="亮点">亮点1——无需初始化</a>
+# <a id="亮点1">亮点1——无需初始化</a>
 
 一般而言，使用第三方框架都需要进行相关初始化操作。如下: 
 
@@ -34,7 +34,7 @@ class BaseApplication: Application(){
 
 若无需定制 `Retrofit` 相关配置的话，KtArmor-MVVM 会自动初始化，无需手动 `init`
 
-# 亮点2——无需继承
+# <a id="亮点2">亮点2——无需继承</a>
 
 大部分的 Android 快速开发的脚手架，都是需要继承 `BaseXXXActivity`、`XXXActivity` 等 Activity 封装的基类，但是这往往不能解决`多继承`的问题，也这样大大限制了开发者自由，所以在 `KtArmor-MVVM` 框架中，采用了 `接口`的形式，无需继承 BaseXXXActivity，实现对应接口(`IActivity，IMvmActivity`) 即可，如下代码所示：
 
@@ -45,7 +45,7 @@ class LoginActivity : AppCompatActivity(), IMvmActivity {
 }
 ```
 
-# 亮点3——自动“注入”
+# <a id="亮点3">亮点3——自动“注入”</a>
 
 ## @BindViewModel
 
@@ -74,7 +74,7 @@ interface ApiService {
 
 我们通常使用Retrofit 的时候，都会创建对应 `Service` 接口类， 通过在 Service 上 标识 @BaseUrl 注解，并传入 对应 baseUrl，KtArmor-MVVM 就会将 `baseUrl` “注入” 到 Retrfit 中。目前只是针对`单个` baseUrl， 后续将考虑多个 baseUrl 动态切换的相关处理。
 
-# KtArmor-MVVM框架引入
+# <a id="框架引入">框架引入</a>
 
 ## 注意！
 
@@ -97,131 +97,10 @@ allprojects {
 然后在 build.gradle(Module:app) 的 dependencies 添加:
 
 ```
-implementation 'com.github.hyzhan43:KtArmor-MVVM:1.0.7' //最新版本
+implementation 'com.github.hyzhan43:KtArmor-MVVM:1.0.7' //最新版本, 见Github releases
 ```
 
-# 快速上手
-
-我们先从一个 简单登录功能来熟悉一下 `KtArmor-MVVM` 使用流程。
-
-## LoginActivity
-
-```kotlin
-class LoginActivity : AppCompatActivity(), IMvmActivity {
-
-    @BindViewModel
-    lateinit var viewModel: LoginViewModel
-
-    override fun getLayoutId(): Int = R.layout.activity_login
-
-    override fun initListener() {
-        mBtnLogin.setOnClickListener {
-            viewModel.login(mEtAccount.str(), mEtPassword.str())
-        }
-    }
-
-    override fun dataObserver() {
-        viewModel.loginData.observe(this, Observer {
-            toast("登录成功")
-        })
-    }
-}
-```
-
-- 1、新建一个 `LoginActivity` 类，并实现 `IMvmActivity` `“接口”`。  
-
-- 2、然后使用 `@BindViewModel` 绑定一个 ViewModel，KtArmor-MVVM 会自动注入赋值。
-
-- 3、getLayoutId()方法，返回一个 R.layout.activity_login （布局id）
-
-- 4、initListener()方法中设置 登录按钮事件 (mBtnLogin)，通过 `viewModel` 来发起网络请求。
-
-- 5、然后 在dataObserver（）监听回调的结果即可。
-
-然后我们再来看看， VM 层如何实现，也就是 LoginViewModel。
-
-## LoginViewModel
-
-```kotlin
-class LoginViewModel : BaseViewModel<LoginRepository>() {
-
-    val loginData = MutableLiveData<LoginRsp>()
-
-    fun login(account: String, password: String) {
-        
-        // 校验参数
-        if (TextUtils.isEmpty(account) || TextUtils.isEmpty(password)) {
-            showToast(R.string.account_or_password_empty)
-            return
-        }
-
-        // DSL 方式发起 网络请求
-        quickLaunch<LoginRsp> {
-
-            onStart { showLoading() }
-            
-            request { repository.login(account, password) }
-
-            onSuccess { loginData.value = it }
-        }
-    }
-}
-```
-
-- 需创建 LoginViewModel类，继承`BaseViewModel`，并传入 `LoginRepository`，自动注入 LoginRepositoy 实例。
-- `quickLaunch<XXX>` 方法是使用 `DSL` 方式发起网络请求
-- `repository` login 方法真正发起网络请求
-- `onSuccess()` 方法 监听回调结果，并设置给 `LoginData`
-
-最后，我们来看看 Repository 的处理。
-
-## LoginRepository
-
-```kotlin
-// 注意这里！
-@BaseUrl(API.BASE_URL)
-interface ApiService {
-    @POST(API.LOGIN)
-    suspend fun login(@Query("username") username: String,
-                      @Query("password") password: String): BaseResponse<LoginRsp>
-}
-
-// ServiceFactory.kt
-object ServiceFactory {
-    // 初始化 ApiService
-    val apiService by lazy { RetrofitFactory.create(ApiService::class.java) }
-}
-
-// LoginRepository.kt
-class LoginRepository {
-    suspend fun login(account: String, password: String): BaseResponse<LoginRsp> {
-        return ServiceFactory.apiService.login(account, password)
-    }
-}
-```
-
-- 创建一个 ApiService，这里需要在class 类上 设置 `@BaseUrl` 注解，value 值为 baseUrl，其他按照正常 `retrofit` 使用即可。
-- 然后使用 `RetrofitFactory.create()` 来创建对应 ApiService。RetrofitFactory封装了`Retrofit` 创建流程。
-- 最后 在LoginRepository 中即可使用 ServiceFactory.apiService.login 来发起网络请求即可。
-
-# 期待
-
-`KtArmor-MVVM` 框架是一款小而美的框架，也是我个人经验的积累, 总结，希望大家喜欢。  
-
-如果你有更好的建议欢迎 pr，issues 一起交流学习。
-
-如有不妥, 望各位大佬指出。
-
-# 未完待续
-
-至此，以上就是登录功能的全过程。这是 `KtArmor-MVVM` 开篇的第一篇，大概讲解了`KtArmor-MVVM` 基本用法。  后续会详细讲解框架的使用。后续也会陆续更新。敬请期待吧！
-
-着急的小伙伴可以直接查看下文`源码`~ 
-
-
-### [KtArmor-MVVM 源码传送门](https://github.com/hyzhan43/KtArmor-MVVM)  
-
-# 其他相关
+# <a id="其他相关">其他相关</a>
 
 ### [Kotlin的魔能机甲——KtArmor（一）](https://juejin.im/post/5d319e3651882540be3a2be7)
 
@@ -229,4 +108,4 @@ class LoginRepository {
 
 ### [Kotlin的魔能机甲——KtArmor（三）](https://juejin.im/post/5d4a872e51882575595c40f1)
 
-### [Kotlin的魔能机甲——KtArmor网络调用封装(四)](
+[Kotlin的魔能机甲——KtArmor网络调用封装(四)](https://juejin.im/post/5da1a753f265da5b932e6f5b)
